@@ -221,7 +221,7 @@
                 <a href="${urlProducto(p.Modelo)}" class="producto-media">
                     <div class="etiquetas">
                         <span class="etiqueta">Serie ${esc(p.Serie)}</span>
-                        ${tieneCurva ? '<span class="etiqueta curva"><i class="fa-solid fa-chart-line"></i> Curva</span>' : (p.Stock ? `<span class="etiqueta stock"><i class="fa-solid fa-circle"></i> ${esc(p.Stock)}</span>` : '')}
+                        ${tieneCurva ? '<span class="etiqueta curva"><i class="fa-solid fa-chart-line"></i> Curva</span>' : ''}
                     </div>
                     <img src="${esc(p.Imagen)}" alt="${esc(p.Producto)} ${esc(p.Modelo)}" loading="lazy">
                 </a>
