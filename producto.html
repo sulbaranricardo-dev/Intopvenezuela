@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ficha Técnica | INTOP</title>
+    <meta name="description" content="Ficha técnica y curva de rendimiento hidráulico de equipos INTOP.">
+    <meta name="theme-color" content="#00213d">
+    <link rel="icon" type="image/png" href="img/logo-color.png">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="assets/intop.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</head>
+<body>
+
+    <header class="navbar">
+        <div class="contenedor">
+            <a href="index.html" class="logo"><img src="img/logo-color.png" alt="INTOP de Venezuela"></a>
+            <button class="menu-btn" onclick="toggleMenu()" aria-label="Abrir menú"><i class="fa-solid fa-bars"></i></button>
+            <ul class="nav-links" id="navLinks">
+                <li><a href="index.html">Inicio</a></li>
+                <li><a href="productos.html" class="activo">Catálogo Completo</a></li>
+                <li><a href="index.html#nosotros">Sobre Nosotros</a></li>
+                <li><a href="index.html#contacto" class="btn btn-rojo"><i class="fa-solid fa-envelope"></i> Contacto</a></li>
+            </ul>
+        </div>
+    </header>
+
+    <section class="page-hero" style="padding:28px 0 30px;">
+        <div class="contenedor">
+            <nav class="migas" id="migas"><a href="index.html">Inicio</a><i class="fa-solid fa-chevron-right" style="font-size:.6rem"></i><a href="productos.html">Catálogo</a></nav>
+        </div>
+    </section>
+
+    <main id="contenido">
+        <div class="contenedor"><div class="cargando"><div class="spinner"></div>Cargando ficha técnica...</div></div>
+    </main>
+
+    <footer>
+        <div class="contenedor footer-grid">
+            <div>
+                <img src="img/logo-white.png" alt="INTOP" class="logo-pie">
+                <p>Ingeniería que fluye, potencia que impulsa.</p>
+                <div class="redes">
+                    <a href="https://www.instagram.com/intopvzla" target="_blank" rel="noopener" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></a>
+                    <a href="mailto:ventasintop@gmail.com" aria-label="Correo"><i class="fa-solid fa-envelope"></i></a>
+                </div>
+            </div>
+            <div>
+                <h4>Navegación</h4>
+                <ul class="lista-pie">
+                    <li><a href="index.html">Inicio</a></li>
+                    <li><a href="productos.html">Catálogo Completo</a></li>
+                    <li><a href="index.html#nosotros">Sobre Nosotros</a></li>
+                    <li><a href="index.html#contacto">Contacto</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4>Atención Comercial</h4>
+                <p>Lun-Vie 08:00 AM - 4:00 PM</p>
+                <p><a href="mailto:ventasintop@gmail.com">ventasintop@gmail.com</a></p>
+            </div>
+            <div>
+                <h4>Sede Principal</h4>
+                <p>Maturín, Monagas, Venezuela</p>
+                <p><a href="mailto:intopvenezuelaweb@gmail.com">intopvenezuelaweb@gmail.com</a></p>
+            </div>
+        </div>
+        <div class="contenedor footer-base">
+            <span>&copy; <span id="anio">2026</span> INTOP. Acceso especial a Distribuidores.</span>
+            <span class="bt">BETTER <span>TOGETHER</span></span>
+        </div>
+    </footer>
+
+    <script src="assets/intop.js"></script>
+    <script>
+        const COLOR = { h: '#003c6e', e: '#c2122b', p: '#0f8b8d', rejilla: '#e6ebf1', texto: '#4a5a6e' };
+        const PALETA_SERIE = ['#003c6e', '#c2122b', '#0f8b8d', '#e08a00', '#6b3fa0', '#2f7d32', '#7a8899', '#b0476b', '#1f8fd6', '#5a4632'];
+        const fmt = (n, d = 2) => Number(n).toLocaleString('es-VE', { minimumFractionDigits: d, maximumFractionDigits: d });
+
+        let grafico = null, graficoSerie = null;
+        let estado = { unidad: 'm3h', ver: { h: true, e: true, p: true } };
+        let actual = null, curva = null, hermanos = [], curvas = {};
+
+        async function iniciar() {
+            const modelo = new URLSearchParams(location.search).get('modelo');
+            const cont = document.getElementById('contenido');
+            if (!modelo) { location.href = 'productos.html'; return; }
+            let productos = [];
+            try {
+                [productos, curvas] = await Promise.all([cargarProductos().catch(() => []), cargarCurvas()]);
+            } catch (e) { console.error(e); }
+
+            actual = productos.find(p => claveModelo(p.Modelo) === claveModelo(modelo));
+            curva = buscarCurva(curvas, modelo);
+            if (!actual && curva) {
+                actual = { Producto: 'Bomba Superficial', Categoria: '', Serie: curva.serie, Modelo: curva.nombre, Potencia: curva.potencia, Voltaje: curva.voltaje, Imagen: curva.tipo === 'P2C50' ? 'img/serie-p2c50.png' : 'img/serie-ac.png', Descripcion: '', Marca: 'intop' };
+            }
+            if (!actual) {
+                cont.innerHTML = `<div class="contenedor seccion"><div class="vacio"><h3 style="margin-bottom:8px;">Modelo no encontrado</h3><p>No encontramos el modelo "${esc(modelo)}".</p><a href="productos.html" class="btn btn-azul" style="margin-top:18px;">Volver al catálogo</a></div></div>`;
+                return;
+            }
+            hermanos = productos.filter(p => p.Serie === actual.Serie);
+            document.title = `${actual.Modelo} | Ficha Técnica INTOP`;
+            document.getElementById('migas').insertAdjacentHTML('beforeend',
+                `<i class="fa-solid fa-chevron-right" style="font-size:.6rem"></i><a href="productos.html?q=${encodeURIComponent(actual.Serie)}">Serie ${esc(actual.Serie)}</a><i class="fa-solid fa-chevron-right" style="font-size:.6rem"></i><span>${esc(actual.Modelo)}</span>`);
+            dibujar();
+        }
+
+        // Punto de mejor eficiencia
+        const puntoBEP = c => c.puntos.reduce((a, b) => (b.e > a.e ? b : a));
+
+        function dibujar() {
+            const p = actual;
+            const bep = curva ? puntoBEP(curva) : null;
+            const qmax = curva ? Math.max(...curva.puntos.map(x => x.q)) : null;
+            const hmax = curva ? Math.max(...curva.puntos.map(x => x.h)) : null;
+
+            const kpis = [
+                ['Potencia', p.Potencia || curva?.potencia],
+                ['Altura máx. (H)', p.HMAX || (hmax ? fmt(hmax, 1) + ' m' : '')],
+                ['Caudal máx. (Q)', p.QMAX || (qmax ? fmt(qmax, 1) + ' m³/h' : '')],
+                ['Voltaje', p.Voltaje || curva?.voltaje],
+                ['Corriente', p.AMP],
+                ['Succión / Desc.', p.Succ_Desc]
+            ].filter(k => k[1]);
+            if (bep) kpis.push(['Eficiencia máx.', fmt(bep.e, 1) + ' %', true]);
+
+            const otros = hermanos.length > 1 ? `
+                <div class="otros-modelos">
+                    <h4>Otros modelos de la serie ${esc(p.Serie)}</h4>
+                    <div class="chips">${hermanos.map(h => `<a class="chip ${h.Modelo === p.Modelo ? 'activo' : ''}" href="${urlProducto(h.Modelo)}">${esc(h.Modelo)}</a>`).join('')}</div>
+                </div>` : '';
+
+            const desc = p.Descripcion && p.Descripcion !== 'Prueba' ? p.Descripcion
+                : 'Esta serie está diseñada bajo los más altos estándares de calidad para garantizar eficiencia y durabilidad en aplicaciones industriales.';
+
+            let html = `
+            <section class="seccion" style="padding-top:48px;">
+                <div class="contenedor ficha-grid">
+                    <div class="ficha-media">
+                        <div class="etiquetas">
+                            <span class="etiqueta">Serie ${esc(p.Serie)}</span>
+                            ${p.Stock ? `<span class="etiqueta stock"><i class="fa-solid fa-circle"></i> ${esc(p.Stock)}</span>` : ''}
+                        </div>
+                        <img src="${esc(p.Imagen)}" alt="${esc(p.Producto)} ${esc(p.Modelo)}">
+                    </div>
+                    <div class="ficha-info">
+                        <span class="eyebrow">${esc(p.Categoria || p.Producto)}</span>
+                        <h1>${esc(p.Modelo)}</h1>
+                        <p class="sub">${esc(p.Producto)} · Serie ${esc(p.Serie)}${p.Marca ? ' · ' + esc(p.Marca.toUpperCase()) : ''}</p>
+                        <div class="kpis">${kpis.map(k => `<div class="kpi ${k[2] ? 'destacado' : ''}"><span>${k[0]}</span><strong>${esc(k[1])}</strong></div>`).join('')}</div>
+                        <p class="ficha-desc">${esc(desc)}</p>
+                        <div class="ficha-acciones">
+                            ${curva ? `<a class="btn btn-rojo" href="${esc(curva.ficha)}" target="_blank" rel="noopener"><i class="fa-solid fa-file-pdf"></i> Descargar ficha técnica</a>
+                                       <a class="btn btn-borde" href="#curva"><i class="fa-solid fa-chart-line"></i> Ver curva</a>` : ''}
+                            <a class="btn ${curva ? 'btn-borde' : 'btn-rojo'}" href="index.html#contacto"><i class="fa-solid fa-envelope"></i> Solicitar precios</a>
+                        </div>
+                        ${otros}
+                    </div>
+                </div>
+            </section>`;
+
+            if (curva) html += seccionCurva(bep);
+            else html += `
+            <section class="seccion seccion-blanca" style="padding:56px 0;">
+                <div class="contenedor"><div class="vacio"><i class="fa-solid fa-chart-line" style="font-size:1.6rem;color:var(--texto-suave);margin-bottom:10px;display:block;"></i>La curva de rendimiento de este modelo estará disponible próximamente. Consulta con nuestro equipo comercial para más información.</div></div>
+            </section>`;
+
+            document.getElementById('contenido').innerHTML = html;
+            if (curva) { crearGrafico(); crearGraficoSerie(); dibujarTabla(); }
+        }
+
+        function seccionCurva(bep) {
+            const esP2 = curva.tipo === 'P2C50';
+            const conSerie = Object.values(curvas).filter(c => c.serie === curva.serie).length > 1;
+            const nominal = curva.nominal ? `<div class="kpi"><span>Punto nominal</span><strong>${curva.nominal.q} m³/h · ${curva.nominal.h} m</strong></div>` : '';
+            return `
+            <section id="curva" class="seccion seccion-blanca" style="padding:64px 0;">
+                <div class="contenedor">
+                    <div class="cabecera-seccion">
+                        <span class="eyebrow">Informe de prueba de rendimiento</span>
+                        <h2>Curva de Rendimiento <span>Hidráulico</span></h2>
+                        <p>Altura (H), eficiencia (E) y potencia (P) en función del caudal (Q), a 60 Hz${esP2 ? ' y convertida a 3500 r/min' : ''}. Pasa el cursor o el dedo sobre la gráfica para ver cada punto.</p>
+                    </div>
+
+                    <div class="panel">
+                        <div class="panel-cab">
+                            <div>
+                                <h3>${esc(curva.nombre)}</h3>
+                                <p>${esc(curva.voltaje)} · 60 Hz · ${esc(curva.potencia)}</p>
+                            </div>
+                            <div class="controles">
+                                <span class="toggle" data-serie="h" onclick="alternar('h', this)"><span class="punto" style="background:${COLOR.h}"></span>Altura H (m)</span>
+                                <span class="toggle" data-serie="e" onclick="alternar('e', this)"><span class="punto" style="background:${COLOR.e}"></span>Eficiencia E (%)</span>
+                                <span class="toggle" data-serie="p" onclick="alternar('p', this)"><span class="punto" style="background:${COLOR.p}"></span>Potencia P (kW)</span>
+                                <div class="segmento">
+                                    <button class="activo" data-u="m3h" onclick="cambiarUnidad('m3h')">m³/h</button>
+                                    <button data-u="lpm" onclick="cambiarUnidad('lpm')">L/min</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="panel-cuerpo">
+                            <div class="grafico"><canvas id="graficoCurva" aria-label="Curva de rendimiento ${esc(curva.nombre)}"></canvas></div>
+                            <div class="resumen-curva">
+                                <div class="kpi destacado"><span>Mejor eficiencia (BEP)</span><strong>${fmt(bep.e, 1)} %</strong></div>
+                                <div class="kpi"><span>Caudal en BEP</span><strong id="kpiQ">${fmt(bep.q, 2)} m³/h</strong></div>
+                                <div class="kpi"><span>Altura en BEP</span><strong>${fmt(bep.h, 1)} m</strong></div>
+                                ${nominal || `<div class="kpi"><span>Potencia en BEP</span><strong>${fmt(bep.p, 2)} kW</strong></div>`}
+                            </div>
+                            <p class="leyenda-nota">${esP2 ? 'Potencia P = potencia en el eje. Eficiencia E = eficiencia de la bomba. La X marca el punto nominal del equipo.' : 'Potencia P = potencia hidráulica del grupo. Eficiencia E = eficiencia del grupo (motor + bomba).'}</p>
+                        </div>
+                    </div>
+
+                    ${conSerie ? `
+                    <div class="panel" style="margin-top:28px;">
+                        <div class="panel-cab">
+                            <div><h3>Comparativa Serie ${esc(curva.serie)}</h3><p>Curvas H-Q de todos los modelos de la serie. Haz clic en la leyenda para ocultar o mostrar un modelo.</p></div>
+                        </div>
+                        <div class="panel-cuerpo"><div class="grafico"><canvas id="graficoSerie" aria-label="Comparativa de la serie ${esc(curva.serie)}"></canvas></div></div>
+                    </div>` : ''}
+
+                    <div class="panel" style="margin-top:28px;">
+                        <div class="panel-cab">
+                            <div><h3>Datos del Ensayo</h3><p>Valores medidos y calculados en banco de pruebas. La fila resaltada es el punto de mejor eficiencia.</p></div>
+                            <a class="btn btn-borde btn-chico" href="${esc(curva.ficha)}" target="_blank" rel="noopener"><i class="fa-solid fa-file-pdf"></i> Ficha en PDF</a>
+                        </div>
+                        <div class="panel-cuerpo"><div class="tabla-wrap"><table class="tabla-tec" id="tablaEnsayo"></table></div></div>
+                    </div>
+                </div>
+            </section>`;
+        }
+
+        const qEn = q => estado.unidad === 'lpm' ? q * 1000 / 60 : q;
+        const etiquetaQ = () => estado.unidad === 'lpm' ? 'Caudal Q (L/min)' : 'Caudal Q (m³/h)';
+
+        function opcionesEje(titulo, color, pos, extra = {}) {
+            return Object.assign({
+                position: pos, title: { display: true, text: titulo, color, font: { weight: '600', size: 12 } },
+                ticks: { color, font: { size: 11 } }, grid: { color: COLOR.rejilla }, beginAtZero: true
+            }, extra);
+        }
+
+        function datosGrafico() {
+            const pts = curva.puntos;
+            const ds = [
+                { label: 'Altura H (m)', clave: 'h', data: pts.map(x => ({ x: qEn(x.q), y: x.h })), borderColor: COLOR.h, backgroundColor: COLOR.h, yAxisID: 'yH', borderWidth: 3, hidden: !estado.ver.h },
+                { label: 'Eficiencia E (%)', clave: 'e', data: pts.map(x => ({ x: qEn(x.q), y: x.e })), borderColor: COLOR.e, backgroundColor: COLOR.e, yAxisID: 'yE', borderWidth: 2.5, hidden: !estado.ver.e },
+                { label: 'Potencia P (kW)', clave: 'p', data: pts.map(x => ({ x: qEn(x.q), y: x.p })), borderColor: COLOR.p, backgroundColor: COLOR.p, yAxisID: 'yP', borderWidth: 2.5, borderDash: [6, 5], hidden: !estado.ver.p }
+            ];
+            ds.forEach(d => Object.assign(d, { tension: .35, cubicInterpolationMode: 'monotone', pointRadius: 4, pointHoverRadius: 7, pointBackgroundColor: '#fff', pointBorderWidth: 2 }));
+            if (curva.nominal) ds.push({
+                label: 'Punto nominal', clave: 'n', type: 'scatter', yAxisID: 'yH',
+                data: [{ x: qEn(curva.nominal.q), y: curva.nominal.h }], pointStyle: 'crossRot', pointRadius: 11, pointHoverRadius: 13,
+                borderColor: COLOR.e, backgroundColor: COLOR.e, borderWidth: 3, hidden: !estado.ver.h
+            });
+            return ds;
+        }
+
+        function crearGrafico() {
+            const ctx = document.getElementById('graficoCurva');
+            const maxP = Math.max(...curva.puntos.map(x => x.p));
+            grafico = new Chart(ctx, {
+                type: 'line',
+                data: { datasets: datosGrafico() },
+                options: {
+                    responsive: true, maintainAspectRatio: false, animation: { duration: 500 },
+                    interaction: { mode: 'nearest', axis: 'x', intersect: false },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#00213d', padding: 12, titleFont: { weight: '700' }, bodySpacing: 6, usePointStyle: true,
+                            callbacks: {
+                                title: items => `Q = ${fmt(items[0].parsed.x, estado.unidad === 'lpm' ? 0 : 2)} ${estado.unidad === 'lpm' ? 'L/min' : 'm³/h'}`,
+                                label: it => {
+                                    const v = it.parsed.y, c = it.dataset.clave;
+                                    if (c === 'h') return ` Altura: ${fmt(v, 2)} m`;
+                                    if (c === 'e') return ` Eficiencia: ${fmt(v, 1)} %`;
+                                    if (c === 'p') return ` Potencia: ${fmt(v, 3)} kW`;
+                                    return ` Punto nominal: ${fmt(v, 0)} m`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { type: 'linear', beginAtZero: true, title: { display: true, text: etiquetaQ(), color: COLOR.texto, font: { weight: '600', size: 12 } }, ticks: { color: COLOR.texto }, grid: { color: COLOR.rejilla } },
+                        yH: opcionesEje('Altura H (m)', COLOR.h, 'left'),
+                        yE: opcionesEje('Eficiencia E (%)', COLOR.e, 'right', { max: 100, grid: { display: false } }),
+                        yP: opcionesEje('Potencia P (kW)', COLOR.p, 'right', { suggestedMax: Math.ceil(maxP * 1.6), grid: { display: false } })
+                    }
+                }
+            });
+            ajustarEjesMovil();
+            window.addEventListener('resize', ajustarEjesMovil);
+        }
+
+        // En pantallas pequeñas se oculta el eje de potencia para ganar espacio
+        function ajustarEjesMovil() {
+            if (!grafico) return;
+            const chico = window.innerWidth < 600;
+            grafico.options.scales.yP.display = !chico && estado.ver.p;
+            grafico.options.scales.yE.display = estado.ver.e;
+            grafico.options.scales.yH.display = estado.ver.h;
+            ['yH', 'yE', 'yP'].forEach(k => grafico.options.scales[k].title.display = !chico);
+            grafico.update('none');
+        }
+
+        function alternar(clave, el) {
+            estado.ver[clave] = !estado.ver[clave];
+            el.classList.toggle('apagado', !estado.ver[clave]);
+            grafico.data.datasets.forEach(d => { if (d.clave === clave || (clave === 'h' && d.clave === 'n')) d.hidden = !estado.ver[clave]; });
+            ajustarEjesMovil();
+            grafico.update();
+        }
+
+        function cambiarUnidad(u) {
+            estado.unidad = u;
+            document.querySelectorAll('.segmento button').forEach(b => b.classList.toggle('activo', b.dataset.u === u));
+            grafico.data.datasets = datosGrafico();
+            grafico.options.scales.x.title.text = etiquetaQ();
+            grafico.update();
+            if (graficoSerie) {
+                graficoSerie.data.datasets.forEach(d => d.data = d._orig.map(x => ({ x: qEn(x.q), y: x.h })));
+                graficoSerie.options.scales.x.title.text = etiquetaQ();
+                graficoSerie.update();
+            }
+            const bep = puntoBEP(curva);
+            document.getElementById('kpiQ').textContent = estado.unidad === 'lpm' ? `${fmt(bep.q * 1000 / 60, 0)} L/min` : `${fmt(bep.q, 2)} m³/h`;
+            dibujarTabla();
+        }
+
+        function crearGraficoSerie() {
+            const ctx = document.getElementById('graficoSerie');
+            if (!ctx) return;
+            const miembros = Object.entries(curvas).filter(([, c]) => c.serie === curva.serie);
+            const datasets = miembros.map(([nombre, c], i) => {
+                const esActual = nombre === curva.nombre;
+                return {
+                    label: nombre, _orig: c.puntos,
+                    data: c.puntos.map(x => ({ x: qEn(x.q), y: x.h })),
+                    borderColor: PALETA_SERIE[i % PALETA_SERIE.length], backgroundColor: PALETA_SERIE[i % PALETA_SERIE.length],
+                    borderWidth: esActual ? 4 : 2, pointRadius: esActual ? 3 : 0, pointHoverRadius: 5,
+                    borderDash: c.voltaje.startsWith('440') ? [6, 4] : [], tension: .35, cubicInterpolationMode: 'monotone'
+                };
+            });
+            graficoSerie = new Chart(ctx, {
+                type: 'line',
+                data: { datasets },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    interaction: { mode: 'nearest', intersect: false },
+                    plugins: {
+                        legend: { position: 'bottom', labels: { usePointStyle: true, pointStyle: 'line', boxWidth: 28, padding: 16, color: COLOR.texto, font: { size: 12, weight: '600' } } },
+                        tooltip: { backgroundColor: '#00213d', padding: 12, callbacks: {
+                            title: items => items[0].dataset.label,
+                            label: it => ` Q ${fmt(it.parsed.x, estado.unidad === 'lpm' ? 0 : 2)} ${estado.unidad === 'lpm' ? 'L/min' : 'm³/h'} · H ${fmt(it.parsed.y, 1)} m`
+                        } }
+                    },
+                    scales: {
+                        x: { type: 'linear', beginAtZero: true, title: { display: true, text: etiquetaQ(), color: COLOR.texto, font: { weight: '600' } }, ticks: { color: COLOR.texto }, grid: { color: COLOR.rejilla } },
+                        y: { beginAtZero: true, title: { display: true, text: 'Altura H (m)', color: COLOR.h, font: { weight: '600' } }, ticks: { color: COLOR.texto }, grid: { color: COLOR.rejilla } }
+                    }
+                }
+            });
+        }
+
+        function dibujarTabla() {
+            const esP2 = curva.tipo === 'P2C50';
+            const bep = puntoBEP(curva);
+            const uQ = estado.unidad === 'lpm' ? 'L/min' : 'm³/h';
+            const cab = esP2
+                ? ['N.º', `Caudal (${uQ})`, 'Altura (m)', 'Pot. entrada (kW)', 'Pot. eje (kW)', 'Corriente (A)', 'Efic. grupo (%)', 'Efic. bomba (%)']
+                : ['N.º', `Caudal (${uQ})`, 'Altura (m)', 'Pot. eléctrica (kW)', 'Pot. grupo (kW)', 'Corriente (A)', 'Efic. grupo (%)'];
+            const filas = curva.puntos.map((x, i) => {
+                const q = estado.unidad === 'lpm' ? fmt(x.q * 1000 / 60, 0) : fmt(x.q, 2);
+                const celdas = esP2
+                    ? [i + 1, q, fmt(x.h, 2), fmt(x.pe, 3), fmt(x.p, 3), fmt(x.i, 2), fmt(x.eg, 2), fmt(x.e, 2)]
+                    : [i + 1, q, fmt(x.h, 3), fmt(x.pe, 3), fmt(x.p, 3), fmt(x.i, 2), fmt(x.e, 3)];
+                return `<tr class="${x === bep ? 'bep' : ''}">${celdas.map(c => `<td>${c}</td>`).join('')}</tr>`;
+            }).join('');
+            document.getElementById('tablaEnsayo').innerHTML = `<thead><tr>${cab.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${filas}</tbody>`;
+        }
+
+        iniciar();
+    </script>
+</body>
+</html>
